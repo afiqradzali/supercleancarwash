@@ -593,9 +593,42 @@ function escLogo(){
   const hd=[0x1b,0x61,1,0x1d,0x76,0x30,0,wb&255,wb>>8,LOGO_H&255,LOGO_H>>8],ft=[0x0a,0x1b,0x61,0];
   const o=new Uint8Array(hd.length+r.length+ft.length);o.set(hd);o.set(r,hd.length);o.set(ft,hd.length+r.length);return o;
 }
+function boxRaster(h){
+  const wb=48,d=new Uint8Array(wb*h);
+  for(let y=0;y<h;y++)for(let x=0;x<wb*8;x++){
+    const eT=y<3,eB=y>=h-3,eL=x<3,eR=x>=wb*8-3;let on=false;
+    if(eT||eB)on=(x%12)<8;else if(eL||eR)on=(y%12)<8;
+    if(on)d[y*wb+(x>>3)]|=0x80>>(x&7);
+  }
+  const hd=Uint8Array.from([0x1d,0x76,0x30,0,wb&255,wb>>8,h&255,h>>8]),o=new Uint8Array(hd.length+d.length);o.set(hd);o.set(d,hd.length);return o;
+}
 function printBytes(o){
-  const lg=escLogo(),t=new TextEncoder().encode(receiptText(o).replace(/[^\x20-\x7E\n]/g,"-")+"\n\n\n\n");
-  const d=new Uint8Array(2+lg.length+t.length);d.set([0x1b,0x40]);d.set(lg,2);d.set(t,2+lg.length);return d;
+  const W=32,parts=[],rw=a=>parts.push(Uint8Array.from(a)),
+    tx=t=>parts.push(new TextEncoder().encode(String(t).replace(/[^\x20-\x7E\n]/g,"-")+"\n")),
+    wrap=t=>{const out=[];let c="";String(t).split(" ").forEach(w=>{if((c+" "+w).trim().length>W){out.push(c);c=w}else c=(c+" "+w).trim()});if(c)out.push(c);return out},
+    L=(a,b)=>a.padEnd(12)+b,
+    LR=(a,b)=>a.slice(0,W-b.length-1).padEnd(W-b.length)+b,
+    dash="-".repeat(W),
+    left=()=>rw([0x1b,0x61,0]),mid=()=>rw([0x1b,0x61,1]),
+    big=on=>rw(on?[0x1b,0x45,1,0x1d,0x21,0x01]:[0x1d,0x21,0,0x1b,0x45,0]);
+  rw([0x1b,0x40]);parts.push(escLogo());
+  mid();big(true);tx((CFG.nama||"Superclean Carwash").toUpperCase());big(false);
+  if(CFG.tel)tx("Tel: "+CFG.tel);
+  if(CFG.alamat)wrap(CFG.alamat).forEach(tx);
+  tx("Resit: "+o.no);tx(o.date+" "+o.time);
+  left();tx(dash);
+  tx(L("Plat:",o.plat));tx(L("Nama:",o.nama));tx(L("Telefon:",o.tel));tx(L("Kenderaan:",o.saiz));
+  if(o.model)tx(L("Model:",o.model));
+  itemsOf(o).forEach(x=>tx(LR(x[0],rm(x[1]))));
+  tx(dash);
+  big(true);tx(LR("JUMLAH:",rm(o.harga)));big(false);
+  tx(L("Bayaran:",o.bayar));tx(L("Status:",o.status));
+  if(o.percuma)tx("Cucian percuma kesetiaan");else if(o.cop!=null)tx(L("Cop:",o.cop+"/10"));
+  tx(dash);
+  mid();tx("Terima kasih.");tx("Sila datang lagi.");tx("");
+  parts.push(boxRaster(190));tx("Cop syarikat");
+  tx("\n\n\n");left();
+  let n=0;parts.forEach(a=>n+=a.length);const d=new Uint8Array(n);let k=0;parts.forEach(a=>{d.set(a,k);k+=a.length});return d;
 }
 function rawbtUrl(o){
   const d=printBytes(o);let s="";for(let i=0;i<d.length;i++)s+=String.fromCharCode(d[i]);
