@@ -964,7 +964,7 @@ let cloudStarted=false;
 function startCloud(){
   if(cloudStarted)return;cloudStarted=true;
   let fdb=null;
-  try{fdb=firebase.firestore();try{fdb.settings({experimentalForceLongPolling:true,merge:true})}catch(e){}fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){setNote("Gagal memulakan pangkalan data.");return}
+  try{fdb=firebase.firestore();try{fdb.settings({experimentalForceLongPolling:true,merge:true})}catch(e){}}catch(e){setNote("Gagal memulakan pangkalan data.");return}
   Promise.resolve().then(()=>fdb).then(db=>{
     DB=db;
     db.doc("settings/staff").onSnapshot(s=>{
@@ -973,7 +973,7 @@ function startCloud(){
     },()=>{staffLoaded=true;gate()});
     db.doc("settings/shop").onSnapshot(s=>{if(s.exists){CFG={...CFG,...s.data()};try{localStorage.setItem("cw_cfg",JSON.stringify(CFG))}catch(e){}renderCfg()}},()=>{});
     startAdminCols();HADIR.listen();
-    const t=setTimeout(()=>setNote("Belum dapat sambung ke awan. Data mungkin tidak terkini."),10000);
+    let errShown=false;const t=setTimeout(()=>{if(!errShown)setNote("Belum dapat sambung ke awan. Data mungkin tidak terkini.")},10000);
     let moved=false,movedP=false;
     db.collection("orders").onSnapshot(snap=>{
       const fc=snap.metadata.fromCache;
@@ -990,7 +990,7 @@ function startCloud(){
       snap.docs.forEach(d=>{sent[d.id]=JSON.stringify(d.data())});
       try{localStorage.setItem(KEY,JSON.stringify(orders))}catch(e){}
       render();sync();
-    },()=>setNote("Sambungan ke awan terputus. Muat semula halaman."));
+    },e=>{errShown=true;setNote("Ralat awan: "+((e&&e.code)||"tidak diketahui")+". Hantar gambar ini kepada pembangun.")});
     db.collection("promos").onSnapshot(snap=>{
       const fc=snap.metadata.fromCache;
       if(!snap.docs.length){
