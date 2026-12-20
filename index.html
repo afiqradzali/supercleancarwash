@@ -301,12 +301,14 @@ try{staff=JSON.parse(localStorage.getItem("cw_staff")||"[]")||[]}catch(e){}
 try{CFG={...CFG,...JSON.parse(localStorage.getItem("cw_cfg")||"{}")}}catch(e){}
 const pend=new Set(),T0=Date.now();
 const clean=o=>JSON.parse(JSON.stringify(o));
+const packO=o=>{const r=clean(o);if(Array.isArray(r.items))r.items=r.items.map(x=>Array.isArray(x)?{n:x[0],p:x[1]}:x);return r};
+const unpO=o=>{const r=clean(o);if(Array.isArray(r.items))r.items=r.items.map(x=>Array.isArray(x)?x:[x.n,x.p]);return r};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(orders))}catch(e){}sync()};
 function sync(){
   if(!DB||!cloud){orders.forEach(o=>{if(+o.id>=T0)pend.add(String(o.id))});return}
   const ids=new Set();
   orders.forEach(o=>{const id=String(o.id);ids.add(id);const j=JSON.stringify(o);
-    if(sent[id]!==j){sent[id]=j;DB.doc("orders/"+id).set(clean(o)).catch(()=>{delete sent[id];setNote("Gagal menyimpan ke awan. Semak sambungan internet.")})}});
+    if(sent[id]!==j){sent[id]=j;DB.doc("orders/"+id).set(packO(o)).catch(()=>{delete sent[id];setNote("Gagal menyimpan ke awan. Semak sambungan internet.")})}});
   Object.keys(sent).forEach(id=>{if(!ids.has(id)){delete sent[id];DB.doc("orders/"+id).delete().catch(()=>{})}});
 }
 function syncP(){
@@ -983,7 +985,7 @@ function startCloud(){
     db.collection("orders").onSnapshot(snap=>{
       const fc=snap.metadata.fromCache;
       if(!fc){clearTimeout(t);cloud=true;setNote("☁ Disegerak ke awan. Boleh dilihat dari mana-mana.")}
-      const remote=snap.docs.map(d=>clean(d.data()));
+      const remote=snap.docs.map(d=>unpO(d.data()));
       if(!remote.length){
         if(fc)return;
         if(orders.length&&!moved){moved=true;sent={};sync();return}
@@ -992,7 +994,7 @@ function startCloud(){
       pend.clear();
       remote.sort((a,b)=>a.id-b.id);
       orders=remote;sent={};
-      snap.docs.forEach(d=>{sent[d.id]=JSON.stringify(d.data())});
+      snap.docs.forEach(d=>{sent[d.id]=JSON.stringify(unpO(d.data()))});
       try{localStorage.setItem(KEY,JSON.stringify(orders))}catch(e){}
       render();sync();
     },e=>{errShown=true;setNote("Ralat awan: "+((e&&e.code)||"tidak diketahui")+". Hantar gambar ini kepada pembangun.")});
