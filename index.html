@@ -266,6 +266,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand)}
 </div></div>
 <div class="modal" id="m2" hidden><div class="card" id="m2b" style="width:100%;max-width:440px;max-height:calc(100dvh - 32px);overflow:auto"></div></div>
 <script>
+window.addEventListener("error",function(ev){try{var n=document.getElementById("net");if(n){n.hidden=false;n.textContent="Ralat: "+ev.message}}catch(x){}});
 /* Tetapan Firebase disimpan dalam peranti ini (diisi sekali melalui skrin tetapan). */
 let FB_CONFIG={apiKey:"AIzaSyAr8jkYhPZuTmo761uLv_Z0UNk1nIXNSjY",authDomain:"superclean-pos.firebaseapp.com",projectId:"superclean-pos",storageBucket:"superclean-pos.firebasestorage.app",messagingSenderId:"751850942363",appId:"1:751850942363:web:ae94d04af6b96cf2f8bb3e"},OWNER_EMAIL="afiqradzali.me@gmail.com";
 try{const sv=JSON.parse(localStorage.getItem("cw_fb")||"null");if(sv&&sv.c&&sv.c.apiKey){FB_CONFIG=sv.c;OWNER_EMAIL=sv.o||""}}catch(e){}
@@ -344,7 +345,7 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
 });
 
 // save order
-$("simpan").onclick=()=>{
+function simpanJualan(){
   const plat=$("plat").value.trim().toUpperCase().replace(/\s+/g," "),nama=$("nama").value.trim(),tel=$("tel").value.trim();
   if(!plat){return $("err").textContent="Masukkan nombor plat."}
   if(!nama){return $("err").textContent="Masukkan nama pelanggan."}
@@ -360,7 +361,8 @@ $("simpan").onclick=()=>{
   orders.push(o);save();auditSale(o,it,hg,fr,dk);
   ["plat","nama","tel","model"].forEach(i=>$(i).value="");$("loy").innerHTML="";$("loy").hidden=true;$("promo").value="";drawChips();
   showReceipt(o,true);render();
-};
+}
+$("simpan").onclick=()=>{try{simpanJualan()}catch(e){$("err").textContent="Ralat: "+(e&&e.message||e)+" (hantar gambar ini)";try{console.error(e)}catch(x){}}};
 
 // receipt
 function receiptText(o){
@@ -376,7 +378,10 @@ function showReceipt(o,auto){
   $("receipt").innerHTML=`<div class="c"><img alt="" src="${document.querySelector("header .logo").src}" style="width:150px;max-width:70%;border-radius:6px;margin-bottom:6px"></div><h3>${esc((CFG.nama||"Superclean Carwash").toUpperCase())}</h3><div class="c">${CFG.tel?"Tel "+esc(CFG.tel)+"<br>":""}${CFG.alamat?esc(CFG.alamat)+"<br>":""}Resit ${esc(o.no)}<br>${o.date} ${o.time}</div><hr>`+
     r("Plat",o.plat)+r("Nama",o.nama)+r("Telefon",o.tel)+r("Kenderaan",o.saiz)+(o.model?r("Model",o.model):"")+itemsOf(o).map(x=>r(x[0],rm(x[1]))).join("")+`<hr>`+
     `<div class="r"><b>JUMLAH</b><b>${rm(o.harga)}</b></div>`+r("Bayaran",o.bayar)+r("Status",o.status)+(o.percuma?r("Kesetiaan","Cucian percuma"):o.cop!=null?r("Cop kesetiaan",o.cop+"/10"):"")+`<hr><div class="c">Terima kasih.<br>Sila datang lagi.</div><div style="margin-top:12px;border:1px dashed #555;height:90px;display:flex;align-items:flex-end;justify-content:center;font-size:11px;color:#777;padding-bottom:4px">Cop syarikat</div>`;
-  $("waR").href=waR(o);$("rawbt").href=rawbtUrl(o);$("rawbt2").href=rawbtTextUrl(o);$("salinMsg").textContent="";$("modal").hidden=false;
+  $("salinMsg").textContent="";$("modal").hidden=false;
+  try{$("waR").href=waR(o)}catch(e){}
+  try{$("rawbt").href=rawbtUrl(o)}catch(e){try{$("rawbt").href=rawbtTextUrl(o)}catch(x){}$("salinMsg").textContent="Resit dengan logo gagal dijana: "+(e&&e.message||e)}
+  try{$("rawbt2").href=rawbtTextUrl(o)}catch(e){}
   if(auto&&CFG.auto!==false){try{window.location.href=$("rawbt").href}catch(e){}}
 }
 $("tutup").onclick=()=>$("modal").hidden=true;
