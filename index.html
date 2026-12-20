@@ -964,7 +964,7 @@ let cloudStarted=false;
 function startCloud(){
   if(cloudStarted)return;cloudStarted=true;
   let fdb=null;
-  try{fdb=firebase.firestore();fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){setNote("Gagal memulakan pangkalan data.");return}
+  try{fdb=firebase.firestore();try{fdb.settings({experimentalForceLongPolling:true,merge:true})}catch(e){}fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){setNote("Gagal memulakan pangkalan data.");return}
   Promise.resolve().then(()=>fdb).then(db=>{
     DB=db;
     db.doc("settings/staff").onSnapshot(s=>{
